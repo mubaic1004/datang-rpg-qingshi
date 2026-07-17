@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <title>大唐 RPG · 青石村</title>
+    <meta name="viewport" content="width=device-width,user-scalable=no,initial-scale=1,minimum-scale=1,maximum-scale=1"/>
+    <meta name="apple-mobile-web-app-capable" content="yes"/>
+    <meta name="mobile-web-app-capable" content="yes"/>
+    <meta name="full-screen" content="yes"/>
+    <meta name="screen-orientation" content="landscape"/>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1"/>
+    <link rel="stylesheet" type="text/css" href="./style.css"/>
+    <link rel="icon" href="favicon.ico"/>
+  </head>
+  <body>
+    <section id="title-screen" class="title-screen" aria-label="游戏标题画面">
+      <div class="title-screen-back" aria-hidden="true"></div>
+      <div class="title-screen-wash" aria-hidden="true"></div>
+      <main>
+        <header><small>原创唐代武侠角色扮演游戏</small><h1>大唐异闻录</h1><p>卷一　青石村</p><i></i></header>
+        <section class="title-actions">
+          <button id="title-continue" type="button"><span>继续游戏</span><small id="title-continue-copy">读取当前自动存档</small></button>
+          <button id="title-new-game" type="button"><span>新的旅程</span><small>从青石村大旱重新开始</small></button>
+          <button id="title-settings" type="button"><span>系统设置</span><small>声音、过场与战斗节奏</small></button>
+        </section>
+        <section class="title-save-slots"><header><span>手动存档</span><small>选择档位直接读取</small></header><div id="title-slot-list"></div></section>
+      </main>
+      <footer><span>ENTER　确认　·　数字键 1—3　读取档位</span><strong>唐高宗 · 永淳年间</strong></footer>
+    </section>
+    <section id="system-menu" class="system-menu" aria-label="系统设置" hidden>
+      <div class="system-menu-wash" aria-hidden="true"></div>
+      <article>
+        <header><div><small>SYSTEM</small><strong>系统设置</strong></div><button id="system-menu-close" type="button">关闭　Esc</button></header>
+        <main>
+          <button id="system-audio" class="system-option" type="button"><span><b>声音</b><small>环境氛围与战斗提示音</small></span><strong>标准</strong></button>
+          <button id="system-auto" class="system-option" type="button"><span><b>过场自动播放</b><small>剧情镜头是否自动推进</small></span><strong>关闭</strong></button>
+          <button id="system-battle-speed" class="system-option" type="button"><span><b>战斗速度</b><small>行动条与招式演出倍率</small></span><strong>×1</strong></button>
+          <button id="system-fullscreen" class="system-option" type="button"><span><b>画面模式</b><small>切换浏览器全屏显示</small></span><strong>进入全屏</strong></button>
+        </main>
+        <footer><button id="system-return-title" type="button">保存进度并返回标题</button><button id="system-resume" type="button">返回游戏</button><span>按 P 随时打开系统菜单</span></footer>
+      </article>
+    </section>
+    <main class="game-shell">
+      <div id="GameDiv" cc_exact_fit_screen="true">
+        <div id="Cocos3dGameContainer">
+          <canvas id="GameCanvas" width="1280" height="720" tabindex="0"></canvas>
+        </div>
+      </div>
+
+      <section class="chapter-mark" aria-hidden="true">
+        <span>第一章</span>
+        <strong>青石村</strong>
+        <small>泽州 · 永淳年间</small>
+      </section>
+
+      <div class="drought-mark" aria-hidden="true">旱</div>
+      <button id="audio-toggle" class="audio-toggle" type="button" aria-pressed="true">声效：开</button>
+      <button id="system-menu-open" class="system-menu-open" type="button"><kbd>P</kbd> 系统</button>
+      <p class="controls" aria-hidden="true"><b>A D</b> 行走　<b>W S</b> 前后　<b>E</b> 交互</p>
+
+      <aside class="inventory-hud" aria-label="行囊">
+        <span>行囊</span>
+        <strong id="inventory-list">空</strong>
+        <button id="rpg-menu-open" type="button"><kbd>C</kbd> 角色</button>
+      </aside>
+
+      <aside id="quest-hud" class="quest-hud" aria-label="主线任务">
+        <span>主线</span><strong id="quest-title">天下未乱</strong>
+        <small id="quest-detail">观看青石村开场</small>
+        <div class="quest-skills"><b>武学</b><em id="skill-list">尚未领悟武学</em></div>
+        <nav><button type="button" data-chapter-action="save">存档</button><button type="button" data-chapter-action="load">读档</button><button type="button" data-chapter-action="reset">重开</button></nav>
+      </aside>
+
+      <div id="interaction-prompt" class="interaction-prompt" hidden>
+        <kbd>E</kbd><span id="interaction-prompt-text"></span>
+      </div>
+
+      <section id="dialogue-box" class="dialogue-box" aria-live="polite" hidden>
+        <figure class="dialogue-portrait-frame"><img id="dialogue-portrait" alt=""></figure>
+        <div class="dialogue-content">
+          <header><span>交谈</span><strong id="dialogue-name"></strong></header>
+          <p id="dialogue-text"></p>
+        </div>
+        <small id="dialogue-continue">E 继续</small>
+      </section>
+
+      <div id="pickup-toast" class="pickup-toast" aria-live="polite" hidden></div>
+      <div id="chapter-toast" class="chapter-toast" aria-live="polite" hidden></div>
+
+      <section id="rpg-menu" class="rpg-menu" aria-label="角色菜单" hidden>
+        <header class="rpg-menu-header"><div><small>大唐异闻录</small><strong>角色与行囊</strong></div><button id="rpg-menu-close" type="button">关闭　Esc</button></header>
+        <div class="rpg-menu-body">
+          <nav class="rpg-menu-tabs" aria-label="菜单分类">
+            <button type="button" data-rpg-tab="status">状态<small>人物属性</small></button>
+            <button type="button" data-rpg-tab="inventory">行囊<small>物品药品</small></button>
+            <button type="button" data-rpg-tab="equipment">装备<small>兵刃衣甲</small></button>
+            <button type="button" data-rpg-tab="inner-arts">心诀<small>被动运息</small></button>
+            <button type="button" data-rpg-tab="relics">器物<small>行旅法宝</small></button>
+            <button type="button" data-rpg-tab="crafting">造物<small>配方材料</small></button>
+            <button type="button" data-rpg-tab="skills">武学<small>招式成长</small></button>
+            <button type="button" data-rpg-tab="bonds">同行<small>人物羁绊</small></button>
+            <button type="button" data-rpg-tab="quests">任务<small>主线日志</small></button>
+            <button type="button" data-rpg-tab="journey">行程<small>第一章路线</small></button>
+            <button type="button" data-rpg-tab="clues">推演<small>串联证物</small></button>
+            <button type="button" data-rpg-tab="codex">见闻<small>人物线索</small></button>
+            <button type="button" data-rpg-tab="bestiary">敌情<small>遭遇记录</small></button>
+            <button type="button" data-rpg-tab="save">存档<small>三个档位</small></button>
+          </nav>
+          <main id="rpg-menu-content" class="rpg-menu-content"></main>
+        </div>
+        <div id="rpg-menu-notice" class="rpg-menu-notice" hidden></div>
+        <footer><span>C / Esc 关闭</span><strong>天下未乱，暗流已生</strong></footer>
+      </section>
+
+      <section id="chapter-cinematic" class="chapter-cinematic" data-tone="drought" aria-label="剧情过场" hidden>
+        <div class="cinematic-matte" aria-hidden="true"></div>
+        <div class="cinematic-dust" aria-hidden="true"></div>
+        <div class="cinematic-hero" aria-hidden="true"><i></i></div>
+        <div id="cinematic-portrait" class="cinematic-portrait" aria-hidden="true" hidden><i></i><span></span></div>
+        <article>
+          <header><span id="cinematic-kicker">唐高宗 · 永淳年间</span><small id="cinematic-progress">01 / 05</small></header>
+          <b id="cinematic-speaker" hidden></b>
+          <h1 id="cinematic-title">天下未乱</h1>
+          <p id="cinematic-copy"></p>
+          <div id="cinematic-qte" class="cinematic-qte" data-state="ready" hidden>
+            <div class="cinematic-qte-copy"><strong id="cinematic-qte-label">稳住心神，掌势合一</strong><span id="cinematic-qte-status">光标进入金色区域时出掌</span></div>
+            <div class="cinematic-qte-track" aria-label="大悲掌出掌时机">
+              <i class="cinematic-qte-zone" aria-hidden="true"></i><b id="cinematic-qte-marker" aria-hidden="true"></b>
+            </div>
+            <small>SPACE / ENTER / 点击“出掌”</small>
+          </div>
+          <footer><button id="cinematic-next" type="button">下一幕</button><button id="cinematic-auto" type="button" data-active="false" data-paused="false">自动播放</button><button id="cinematic-log" type="button">剧情回顾</button><button id="cinematic-skip" type="button">跳过本段</button></footer>
+        </article>
+        <aside id="cinematic-log-panel" class="cinematic-log-panel" aria-label="剧情回顾" hidden>
+          <header><div><small>STORY LOG</small><strong>剧情回顾</strong></div><button id="cinematic-log-close" type="button" aria-label="关闭剧情回顾">关闭</button></header>
+          <ol id="cinematic-log-list"></ol>
+          <footer><span>记录本次游玩中已观看的过场</span><kbd>Esc</kbd></footer>
+        </aside>
+        <div class="cinematic-letterbox top" aria-hidden="true"></div><div class="cinematic-letterbox bottom" aria-hidden="true"></div>
+      </section>
+
+      <section id="chapter-complete-panel" class="chapter-complete-panel" aria-label="第一章终章结算" hidden>
+        <div class="chapter-complete-back" aria-hidden="true"></div>
+        <header>
+          <div><small>大唐异闻录 · 卷一</small><strong>青石村</strong></div>
+          <p>泽州旱路已尽，嵩山旧梦初开</p>
+          <span>第一章终</span>
+        </header>
+        <main>
+          <aside class="chapter-grade"><small>章节评级</small><b id="chapter-complete-grade">乙</b><span id="chapter-complete-grade-copy">侠路初成</span></aside>
+          <article>
+            <div class="chapter-complete-heading"><small>终章 · 洛阳府狱</small><h1>嵩山留字</h1><p>牛家终于在洛阳安顿。大牛与赵震查明空囚车的脱身路径，也收到一封只写给他的邀约：嵩山等你。</p></div>
+            <div class="chapter-complete-stats">
+              <span>旅途见闻<strong id="chapter-complete-optional">0 / 11</strong></span>
+              <span>营地劳作<strong id="chapter-complete-chores">0 分</strong></span>
+              <span>案件结论<strong id="chapter-complete-deductions">0 / 3</strong></span>
+              <span>当前等级<strong id="chapter-complete-level">Lv. 1</strong></span>
+            </div>
+            <section class="chapter-complete-choices">
+              <header><small>你的江湖</small><strong>关键抉择</strong></header>
+              <div><span>牛家篝火<b id="chapter-complete-family">未作记录</b></span><span>密林伤者<b id="chapter-complete-catcher">未作记录</b></span><span>赈粮木牌<b id="chapter-complete-relief">未作记录</b></span><span>济生堂<b id="chapter-complete-clinic">未作记录</b></span><span>南市失镖<b id="chapter-complete-market">未作记录</b></span></div>
+            </section>
+            <section class="chapter-complete-reward"><small>通关所得</small><strong id="chapter-complete-reward">周家路引、阅历与铜钱</strong><p>下一章目标：随周青前往嵩山，寻找大悲掌与失落身世的答案。</p><div class="chapter-journey" aria-label="第一章旅程回顾"><span><i>旱</i><b>青石离乡</b></span><span><i>劫</i><b>山道遇袭</b></span><span><i>掌</i><b>密林觉醒</b></span><span><i>粮</i><b id="chapter-complete-wharf">洛水暗线</b></span><span><i>山</i><b>嵩山待问</b></span></div></section>
+          </article>
+        </main>
+        <footer><button id="chapter-complete-replay-palm" type="button">重演大悲掌</button><button id="chapter-complete-replay" type="button">重看终章</button><button id="chapter-complete-menu" type="button">查看角色与存档</button><span>第二章 · 嵩山问旧　尚待开启</span></footer>
+      </section>
+
+      <section id="story-map" class="story-map" data-map="camp" aria-label="章节探索地图" hidden>
+        <header class="story-map-header"><div><small id="story-map-location">太行山驿道 · 入夜</small><strong id="story-map-title">押送营地</strong></div><p id="story-map-objective">料理营地杂务，为明日上路做准备</p><span>进度 <b id="story-map-progress">0 / 4</b></span><button id="story-rpg-open" type="button">C　角色</button></header>
+        <main id="story-map-stage" class="story-map-stage">
+          <div class="story-parallax story-back" aria-hidden="true"></div><div class="story-parallax story-mid" aria-hidden="true"></div><div class="story-ground" aria-hidden="true"></div>
+          <aside id="forest-alert" class="forest-alert" hidden><small>林中警戒</small><span><i id="forest-alert-bar"></i></span><b id="forest-alert-copy">隐蔽</b></aside>
+          <div id="story-map-player" class="story-map-player"><i></i><span>牛大牛</span></div>
+          <div id="story-map-prompt" class="story-map-prompt" hidden><kbd>E</kbd><span id="story-map-prompt-text">互动</span></div>
+        </main>
+        <footer class="story-map-footer"><p id="story-map-log">夜色降临。先把营地安顿下来。</p><button id="story-map-scan" type="button"><b>Q</b> 细察</button><span><b>A D</b> 行走　<b>E</b> 互动　点击目标亦可</span></footer>
+      </section>
+
+      <section id="shop-panel" class="shop-panel" aria-label="商店" hidden>
+        <header class="shop-header">
+          <div id="shop-mark" class="shop-mark">木</div>
+          <div><small id="shop-keeper">周掌柜</small><strong id="shop-name">周记木行</strong></div>
+          <p id="shop-motto">走嵩山木路，先挑一件趁手的行头。</p>
+          <span>铜钱 <b id="shop-money">0 文</b></span>
+          <button id="shop-close" type="button">离开　Esc</button>
+        </header>
+        <nav class="shop-tabs" aria-label="交易类型"><button type="button" data-shop-tab="buy" class="active">买入</button><button type="button" data-shop-tab="sell">卖出</button><button type="button" data-shop-tab="forge" hidden>精炼</button></nav>
+        <main id="shop-content" class="shop-content"></main>
+        <div id="shop-notice" class="shop-notice" hidden></div>
+        <footer><span>南市交易</span><strong id="shop-footer-note">重要物品不可出售</strong></footer>
+      </section>
+
+      <section id="camp-panel" class="camp-panel" aria-label="营地杂务" hidden>
+        <header><small>太行山驿道 · 营地劳作</small><h2 id="camp-game-title">浅泉取水</h2><p id="camp-game-instruction">完成操作后才会记录营地进度。</p></header>
+        <main class="camp-game-main">
+          <div class="camp-game-meta"><span id="camp-game-round">准备</span><i><b id="camp-game-progress"></b></i></div>
+          <div id="camp-game-field" class="camp-game-field"></div>
+          <p id="camp-game-feedback">准备好了就开始。</p>
+          <button id="camp-game-action" type="button">开始　SPACE</button>
+        </main>
+        <footer><span>根据操作准确度获得甲、乙、丙评价</span><strong>SPACE / 点击操作</strong></footer>
+      </section>
+
+      <section id="stealth-panel" class="stealth-panel" aria-label="密林潜行" hidden>
+        <header><small>洛阳道 · 密林响绳阵</small><h2 id="stealth-title">选择潜入路线</h2><p id="stealth-instruction">响绳横在林间，一旦触碰就会惊动黑衣人。</p></header>
+        <main>
+          <div id="stealth-route-options" class="stealth-route-options">
+            <button type="button" data-stealth-route="safe"><b>沿树根绕行</b><span>稳妥剪断响绳，不增加警戒</span></button>
+            <button type="button" data-stealth-route="risky"><b>穿过铃阵</b><span>时机精准可获得额外阅历，失手会大幅增加警戒</span></button>
+          </div>
+          <div id="stealth-timing" class="stealth-timing" hidden><span class="safe-zone"></span><i id="stealth-marker"></i></div>
+          <p id="stealth-feedback">赵震压低声音：“选一条路，别碰到铜铃。”</p>
+          <button id="stealth-action" type="button" hidden>穿阵　SPACE</button>
+        </main>
+        <footer><span>警戒达到 100 将触发被发现分支</span><strong>谨慎选择</strong></footer>
+      </section>
+
+      <section id="market-gambling-panel" class="market-gambling-panel" aria-label="永乐赌坊骰局" hidden>
+        <header><small>洛阳南市 · 永乐赌坊</small><h2>押单双，问车路</h2><p>两枚骰子合计为奇数即“单”，偶数即“双”。三局两胜后，目击者才肯说出药车去向。</p></header>
+        <main>
+          <div class="market-gambling-status"><span id="market-gambling-round">第 1 局 / 共 3 局</span><strong id="market-gambling-score">胜 0　负 0</strong></div>
+          <div id="market-gambling-dice" class="market-gambling-dice"><i>？</i><i>？</i></div>
+          <p id="market-gambling-feedback">庄家扣住骰盅：“三局两胜。赢了，我让昨夜看车的人开口。”</p>
+          <div class="market-gambling-bets"><button type="button" data-market-bet="odd"><b>押单</b><span>合计为 3、5、7、9 或 11</span></button><button type="button" data-market-bet="even"><b>押双</b><span>合计为 2、4、6、8、10 或 12</span></button></div>
+          <button id="market-gambling-action" type="button" hidden>请目击者开口</button>
+        </main>
+        <footer><span>小游戏进度在胜出后写入章节存档</span><strong>三局两胜</strong></footer>
+      </section>
+
+      <section id="story-choice-panel" class="story-choice-panel" aria-label="剧情抉择" hidden>
+        <header><small id="story-choice-kicker">密林深处 · 受伤捕快</small><h2 id="story-choice-title">药该留给谁？</h2><p id="story-choice-instruction">捕快失血不止，而花丫仍在黑衣人手中。你的选择会被记录，并影响物资、阅历与后续评价。</p></header>
+        <main>
+          <button id="story-choice-option-1" type="button" data-story-choice="catcher-medicine"><i>1</i><b>用金疮草救治</b><span>消耗金疮草 ×1；获得更多阅历，并提前得知首领征兆。</span><small>持有金疮草 0 株</small></button>
+          <button id="story-choice-option-2" type="button" data-story-choice="catcher-bandage"><i>2</i><b>撕衣包扎伤口</b><span>保留药物给家人；获得少量阅历，体现谨慎取舍。</span><small>不消耗物品</small></button>
+        </main>
+        <footer><span id="story-choice-footer">本章关键抉择将写入结算</span><strong>数字键 1 / 2</strong></footer>
+      </section>
+
+      <button id="battle-entry-button" class="battle-entry-button" type="button">
+        <span>村外</span><strong>前往山道</strong><small>完成临行准备后解锁</small>
+      </button>
+
+      <section id="battle-screen" class="battle-screen" aria-label="山道战斗" hidden>
+        <div class="battle-sky-wash" aria-hidden="true"></div>
+        <header class="battle-header">
+          <div><small id="battle-location">泽州 · 太行山道</small><strong id="battle-title">流民劫粮</strong></div>
+          <div id="battle-turn-order" class="battle-turn-order" aria-label="行动顺序"></div>
+          <button id="battle-speed" type="button" title="切换战斗速度">速度 ×1</button>
+        </header>
+
+        <div id="battle-intro" class="battle-intro">
+          <span>遭遇</span><strong id="battle-intro-names">黑狗　麻三</strong><small id="battle-intro-copy">“把粮留下，人可以走。”</small>
+        </div>
+
+        <aside id="enemy-intent-banner" class="enemy-intent-banner" hidden>
+          <small id="enemy-intent-phase">黑衣客 · 第一阶段</small>
+          <strong id="enemy-intent-title">横刀割脉</strong>
+          <span id="enemy-intent-hint">命中造成流血 · 防御可免疫</span>
+        </aside>
+
+        <aside id="bond-assist-banner" class="bond-assist-banner" aria-live="polite" hidden>
+          <i id="bond-assist-icon">援</i>
+          <div><small>同行援护</small><strong id="bond-assist-title">家人的呼喊</strong><span id="bond-assist-copy">羁绊会在危急时刻化为助力</span></div>
+        </aside>
+
+        <aside id="battle-inner-art" class="battle-inner-art" aria-live="polite" hidden>
+          <i>守</i><div><small>调息心诀</small><strong>守拙息 · 第一重</strong><span>首次受伤时减轻伤害</span></div>
+        </aside>
+
+        <main class="battle-stage">
+          <div id="actor-heigou" class="battle-actor enemy enemy-heigou" role="button" tabindex="0" data-target="heigou">
+            <div class="actor-shadow"></div><div class="sprite bandit-sprite frame-0"></div>
+            <div class="enemy-name"><strong id="heigou-name">黑狗</strong><small id="heigou-status"></small><span class="mini-hp"><i id="heigou-hp"></i></span></div>
+          </div>
+          <div id="actor-masan" class="battle-actor enemy enemy-masan" role="button" tabindex="0" data-target="masan">
+            <div class="actor-shadow"></div><div class="sprite bandit-sprite frame-4"></div>
+            <div class="enemy-name"><strong id="masan-name">麻三</strong><small id="masan-status"></small><span class="mini-hp"><i id="masan-hp"></i></span></div>
+          </div>
+          <div id="actor-daniu" class="battle-actor hero hero-daniu">
+            <div class="actor-shadow"></div><div class="sprite hero-sprite frame-0"></div>
+          </div>
+          <div id="actor-zhaozhen" class="battle-actor hero ally hero-zhaozhen" hidden>
+            <div class="actor-shadow"></div><div class="sprite zhao-sprite"></div>
+          </div>
+          <div id="battle-effects" class="battle-effects" aria-live="assertive"></div>
+        </main>
+
+        <section class="battle-console">
+          <div id="party-vitals" class="hero-panel party-vitals" data-active="daniu">
+            <div class="party-vital-card" data-party="daniu">
+              <div class="hero-seal">牛</div>
+              <div class="hero-vitals">
+                <header><strong>牛大牛</strong><small id="battle-hero-level">Lv. 1　农家少年</small></header>
+                <label>体 <span><i id="hero-hp-bar"></i></span><b id="hero-hp-text">168 / 168</b></label>
+                <label>气 <span class="qi"><i id="hero-qi-bar"></i></span><b id="hero-qi-text">36 / 36</b></label>
+                <label>行 <span class="atb"><i id="hero-atb-bar"></i></span><b id="hero-state">蓄势</b></label>
+              </div>
+            </div>
+            <div id="zhao-vitals" class="party-vital-card" data-party="zhaozhen" hidden>
+              <div class="hero-seal zhao-seal">赵</div>
+              <div class="hero-vitals">
+                <header><strong>赵震</strong><small>老捕头 · 临时入队</small></header>
+                <label>体 <span><i id="zhao-hp-bar"></i></span><b id="zhao-hp-text">188 / 188</b></label>
+                <label>气 <span class="qi"><i id="zhao-qi-bar"></i></span><b id="zhao-qi-text">38 / 38</b></label>
+                <label>行 <span class="atb"><i id="zhao-atb-bar"></i></span><b id="zhao-state">蓄势</b></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="battle-log">
+            <small id="battle-mode-label">剧情战 · 此战将推动主线</small>
+            <p id="battle-log-text">山风卷着黄土，两个饿红眼的流民拦住了牛家的去路。</p>
+          </div>
+
+          <nav id="battle-commands" class="battle-commands" aria-label="战斗指令" hidden>
+            <button type="button" data-command="attack"><kbd>1</kbd><span>攻击<small>普通攻击</small></span></button>
+            <button type="button" data-command="skill"><kbd>2</kbd><span>奋力一击<small>耗气 12</small></span></button>
+            <button type="button" data-command="item"><kbd>3</kbd><span>药品<small id="item-count">持有 2</small></span></button>
+            <button type="button" data-command="defend"><kbd>4</kbd><span>防御<small>减伤 · 止血</small></span></button>
+            <button type="button" data-command="assist"><kbd>5</kbd><span>援护<small id="assist-count">查看同行</small></span></button>
+            <button type="button" data-command="flee"><kbd>6</kbd><span>逃跑<small>剧情战不可</small></span></button>
+            <button type="button" data-command="relic"><kbd>7</kbd><span>器物<small id="relic-command-copy">尚未装备</small></span></button>
+          </nav>
+        </section>
+
+        <div id="target-picker" class="target-picker" hidden><span>选择目标</span><button data-target="heigou">黑狗</button><button data-target="masan">麻三</button><small>Esc 返回</small></div>
+        <div id="skill-picker" class="skill-picker" hidden><header><span>选择武学</span><small>招式用途各异 · 消耗真气 · Esc 返回</small></header><div id="battle-skill-list"></div></div>
+        <div id="item-picker" class="item-picker" hidden><header><span>使用药品</span><small>消耗一次行动 · Esc 返回</small></header><div id="battle-item-list"></div></div>
+        <div id="assist-picker" class="assist-picker" hidden><header><span>同行援护</span><small>每位同行者每战一次 · 援护后冷却一回合 · Esc 返回</small></header><div id="battle-assist-list"></div></div>
+        <div id="battle-tutorial" class="battle-tutorial"><strong>战斗要诀</strong><span>留意右上角的敌方意图。大悲掌能造成「破势」并打断蓄力；防御可减伤并解除流血。按 5 可请求同行援护，每位同行者每战只能发动一次。</span><button type="button">明白了</button></div>
+        <div id="battle-result" class="battle-result" hidden>
+          <small id="result-kicker">战斗结束</small><strong id="result-title">败</strong><p id="result-copy"></p>
+          <div id="result-rewards" class="result-rewards"></div>
+          <section id="result-spoils" class="result-spoils" hidden>
+            <header><small>战后处置 · 选择会写入存档</small><strong id="result-spoil-title">战场尚未处置</strong><p id="result-spoil-copy"></p></header>
+            <div id="result-spoil-options"></div>
+          </section>
+          <button id="result-primary" type="button">继续剧情</button><button id="result-training" type="button">胜利演练</button>
+        </div>
+      </section>
+      <div class="paper-grain" aria-hidden="true"></div>
+      <div class="vignette" aria-hidden="true"></div>
+    </main>
+
+    <script src="src/polyfills.bundle.js" charset="utf-8"></script>
+    <script src="src/system.bundle.js" charset="utf-8"></script>
+    <script src="src/import-map.json" type="systemjs-importmap" charset="utf-8"></script>
+    <script>System.import('./index.js').catch(function (err) { console.error(err); });</script>
+  </body>
+</html>

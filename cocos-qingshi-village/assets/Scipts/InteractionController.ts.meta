@@ -1,0 +1,13 @@
+{
+  "ver": "4.0.24",
+  "importer": "typescript",
+  "imported": true,
+  "uuid": "f632e4be-608e-4a10-9a42-912af01cf01a",
+  "files": [],
+  "subMetas": {},
+  "userData": {
+    "moduleId": "project:///assets/Scipts/InteractionController.js",
+    "importerSettings": 7,
+    "simulateGlobals": []
+  }
+}

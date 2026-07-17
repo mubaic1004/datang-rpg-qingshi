@@ -1,0 +1,23 @@
+{
+  "buildPath": "project://build",
+  "debug": false,
+  "embedWebDebugger": false,
+  "forceCompileEngine": false,
+  "md5Cache": false,
+  "name": "qingshi-village",
+  "outputName": "web-desktop",
+  "platform": "web-desktop",
+  "resolution": {
+    "width": 1280,
+    "height": 960
+  },
+  "scenes": [
+    {
+      "url": "db://assets/Scenes/Main.scene",
+      "uuid": "6962d389-b02c-41bc-937c-43c2f47d6fbc"
+    }
+  ],
+  "sourceMaps": false,
+  "startScene": "6962d389-b02c-41bc-937c-43c2f47d6fbc",
+  "taskName": "web-desktop"
+}

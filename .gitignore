@@ -1,0 +1,31 @@
+# Local Codex and editor state
+.agents/
+.codex/
+.chrome-*/
+
+# Cocos generated state and local build output
+**/library/
+**/temp/
+**/build/
+**/.cache/
+**/.cocos-project/
+
+# Local dependency/cache directories
+**/node_modules/
+**/.wrangler/
+**/.next/
+**/dist/
+
+# Separate design/workbench and scan copies are not part of the release repo.
+web/
+_cocos-build-scan/
+_cocos-build-scan2/
+
+# Release archives and unpacked release copies are kept locally; the runnable
+# Pages artifact is in /site.
+cocos-qingshi-village/release/
+
+# OS/editor noise
+Thumbs.db
+.DS_Store
+*.log
